@@ -8,10 +8,9 @@ import { cn } from "@/lib/utils";
 const CATEGORIES: Array<Category | 'all'> = [
   'all',
   'leaves',
-  'wall-art',
-  'desk-art',
-  'zodiac',
+  'car-charm',
   'calligraphy',
+  'wall-art',
 ];
 
 interface CategoryFilterProps {
