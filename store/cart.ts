@@ -2,10 +2,14 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Product, CartItem } from '@/types';
 
+export type CartStep = 'items' | 'checkout' | 'success';
+
 interface CartState {
   items: CartItem[];
   isOpen: boolean;
-  setIsOpen: (open: boolean) => void;
+  step: CartStep;
+  setIsOpen: (open: boolean, initialStep?: CartStep) => void;
+  setStep: (step: CartStep) => void;
   addItem: (product: Product, quantity?: number) => void;
   removeItem: (productId: number) => void;
   updateQuantity: (productId: number, delta: number) => void;
@@ -19,8 +23,15 @@ export const useCartStore = create<CartState>()(
     (set, get) => ({
       items: [],
       isOpen: false,
+      step: 'items',
 
-      setIsOpen: (open) => set({ isOpen: open }),
+      setIsOpen: (open, initialStep) =>
+        set((state) => ({
+          isOpen: open,
+          step: open ? (initialStep ?? 'items') : 'items',
+        })),
+
+      setStep: (step) => set({ step }),
 
       addItem: (product, quantity = 1) =>
         set((state) => {
@@ -62,6 +73,7 @@ export const useCartStore = create<CartState>()(
     }),
     {
       name: 'bode-cart',
+      partialize: (state) => ({ items: state.items }),
     }
   )
 );

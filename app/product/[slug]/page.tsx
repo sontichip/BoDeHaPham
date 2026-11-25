@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, Star } from "lucide-react";
 import { getProductBySlug, getProductsByCategory, PRODUCTS } from "@/lib/mock-data";
 import { CATEGORY_LABELS } from "@/types";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductActions } from "@/components/ProductActions";
+import { ProductImageGallery } from "@/components/ProductImageGallery";
 import { formatPrice, getAssetUrl } from "@/lib/utils";
 
 // Hỗ trợ Static Export cho GitHub Pages
@@ -16,7 +16,7 @@ export function generateStaticParams() {
   }));
 }
 
-export const revalidate = false; // Tắt ISR khi xuất static
+export const revalidate = false;
 
 interface PageProps {
   params: { slug: string };
@@ -26,13 +26,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const product = getProductBySlug(params.slug);
   if (!product) return { title: "Không tìm thấy" };
 
+  const ogImage = product.imageUrls[0] ? getAssetUrl(product.imageUrls[0]) : "";
+
   return {
     title: product.name,
     description: product.description.slice(0, 160),
     openGraph: {
       title: product.name,
-      images: product.imageUrls[0]
-        ? [{ url: product.imageUrls[0], width: 1200, height: 630, alt: product.name }]
+      description: product.description.slice(0, 160),
+      images: ogImage
+        ? [{ url: ogImage, width: 1200, height: 630, alt: product.name }]
         : [],
     },
   };
@@ -54,57 +57,24 @@ export default function ProductPage({ params }: PageProps) {
           Trang chủ
         </Link>
         <ChevronRight className="w-3 h-3 flex-shrink-0" />
-        <span className="text-stone-700">
+        <Link
+          href={`/?category=${product.category}#gallery`}
+          prefetch={false}
+          className="text-stone-700 hover:text-accent transition-colors"
+        >
           {CATEGORY_LABELS[product.category] ?? product.category}
-        </span>
+        </Link>
         <ChevronRight className="w-3 h-3 flex-shrink-0" />
-        <span className="text-stone-900 truncate">
-          {product.name}
-        </span>
+        <span className="text-stone-900 truncate">{product.name}</span>
       </nav>
 
       {/* Product Details */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 pb-24">
-        {/* Images Column */}
-        <div className="space-y-4">
-          <div className="relative aspect-[4/5] bg-stone-100 rounded-lg overflow-hidden border border-stone-200/60 shadow-sm">
-            <Image
-              src={getAssetUrl(product.imageUrls[0])}
-              alt={product.name}
-              fill
-              priority
-              sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover"
-            />
-            {/* Nhãn dán trên trang chi tiết */}
-            {product.original_price && (
-               <div className="absolute top-4 left-4">
-                 <span className="text-xs font-semibold tracking-wide uppercase px-3 py-1.5 bg-red-50 text-red-600 rounded-sm border border-red-100 shadow-sm">
-                   Giảm Giá
-                 </span>
-               </div>
-            )}
-          </div>
-          
-          {product.imageUrls.length > 1 && (
-            <div className="grid grid-cols-4 gap-3">
-              {product.imageUrls.slice(1).map((url, i) => (
-                <div key={i} className="relative aspect-square bg-stone-100 rounded-md overflow-hidden border border-stone-200/60 cursor-pointer hover:border-accent transition-colors">
-                  <Image
-                    src={getAssetUrl(url)}
-                    alt={`${product.name} - ảnh ${i + 2}`}
-                    fill
-                    sizes="(max-width: 1024px) 25vw, 12vw"
-                    className="object-cover"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        {/* Interactive Images Column with Lightbox */}
+        <ProductImageGallery product={product} />
 
         {/* Info Column */}
-        <div className="lg:sticky lg:top-24 lg:self-start space-y-6">
+        <div className="lg:sticky lg:top-28 lg:self-start space-y-6">
           <div className="space-y-3">
             <p className="text-[11px] font-semibold tracking-[0.2em] uppercase text-accent">
               {CATEGORY_LABELS[product.category]}
@@ -112,15 +82,14 @@ export default function ProductPage({ params }: PageProps) {
             <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-stone-900 leading-tight">
               {product.name}
             </h1>
-            
-            {/* Đánh giá giả (Fake Reviews) */}
+
             <div className="flex items-center gap-2 mt-2">
-               <div className="flex items-center text-amber-500">
-                 {[...Array(5)].map((_, i) => (
-                   <Star key={i} className="w-4 h-4 fill-current" />
-                 ))}
-               </div>
-               <span className="text-sm text-stone-500">(12 đánh giá)</span>
+              <div className="flex items-center text-amber-500">
+                {[...Array(5)].map((_, i) => (
+                  <Star key={i} className="w-4 h-4 fill-current" />
+                ))}
+              </div>
+              <span className="text-sm text-stone-500">(5.0 • Đánh giá cao)</span>
             </div>
           </div>
 
@@ -140,10 +109,14 @@ export default function ProductPage({ params }: PageProps) {
           </p>
 
           <p className="text-sm font-medium">
-             Tình trạng: 
-             <span className={product.stock > 0 ? "text-green-600 ml-2" : "text-red-600 ml-2"}>
-               {product.stock > 0 ? `Còn ${product.stock} sản phẩm` : "Hết hàng"}
-             </span>
+            Tình trạng:
+            <span
+              className={
+                product.stock > 0 ? "text-green-600 ml-2" : "text-red-600 ml-2"
+              }
+            >
+              {product.stock > 0 ? `Còn ${product.stock} sản phẩm` : "Hết hàng"}
+            </span>
           </p>
 
           {/* Nút hành động */}
@@ -154,20 +127,28 @@ export default function ProductPage({ params }: PageProps) {
           {/* Trust Badges */}
           <div className="grid grid-cols-2 gap-4 pt-6 mt-6 border-t border-stone-200/60 text-sm text-stone-600">
             <div className="flex flex-col gap-1">
-              <span className="font-semibold text-stone-900">📦 Giao hàng toàn quốc</span>
+              <span className="font-semibold text-stone-900">
+                📦 Giao hàng toàn quốc
+              </span>
               <span className="text-xs">Nhận hàng trong 2-5 ngày</span>
             </div>
             <div className="flex flex-col gap-1">
-              <span className="font-semibold text-stone-900">🛡️ Bảo hành 5 năm</span>
+              <span className="font-semibold text-stone-900">
+                🛡️ Bảo hành 5 năm
+              </span>
               <span className="text-xs">Đổi mới nếu lỗi kỹ thuật</span>
             </div>
             <div className="flex flex-col gap-1">
-              <span className="font-semibold text-stone-900">✨ Chế tác thủ công</span>
+              <span className="font-semibold text-stone-900">
+                ✨ Chế tác thủ công
+              </span>
               <span className="text-xs">Bởi nghệ nhân lành nghề</span>
             </div>
             <div className="flex flex-col gap-1">
-              <span className="font-semibold text-stone-900">💳 Đổi trả dễ dàng</span>
-              <span className="text-xs">Trong vòng 7 ngày</span>
+              <span className="font-semibold text-stone-900">
+                💳 Kiểm hàng trước khi trả
+              </span>
+              <span className="text-xs">Thanh toán COD an toàn</span>
             </div>
           </div>
         </div>

@@ -1,17 +1,17 @@
 import { HeroSection } from "@/components/HeroSection";
 import { GallerySection } from "@/components/GallerySection";
+import { FeedbackSection } from "@/components/FeedbackSection";
 import { PRODUCTS } from "@/lib/mock-data";
 
 export default function Home() {
   return (
     <>
-      {/* ── Hero: Full-screen split layout with parallax ────────── */}
+      {/* ── Hero: Full-screen split layout ────────── */}
       <HeroSection />
 
-      {/* ── Gallery: Category filter + Product grid ─────────────── */}
+      {/* ── Gallery: Search, Sort, Category filter + Product grid ─────────────── */}
       <section id="gallery" className="max-w-7xl mx-auto px-6 lg:px-12 py-24">
-        {/* Section Header */}
-        <div className="mb-16 space-y-3">
+        <div className="mb-12 space-y-3">
           <p className="text-[11px] font-medium tracking-[0.4em] uppercase text-neutral-400">
             Bộ sưu tập
           </p>
@@ -22,6 +22,9 @@ export default function Home() {
 
         <GallerySection products={PRODUCTS} />
       </section>
+
+      {/* ── Guarantees & Customer Feedback ────────── */}
+      <FeedbackSection />
     </>
   );
 }
