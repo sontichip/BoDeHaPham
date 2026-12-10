@@ -5,6 +5,7 @@ import { Search, X, ArrowUpDown } from "lucide-react";
 import type { Product } from "@/types";
 import { CategoryFilter } from "./CategoryFilter";
 import { ProductGrid } from "./ProductGrid";
+import { useProductsStore } from "@/store/products";
 
 type SortOption = "default" | "price-asc" | "price-desc" | "discount";
 
@@ -17,13 +18,19 @@ function normalizeVietnamese(str: string): string {
     .trim();
 }
 
-export function GallerySection({ products }: { products: Product[] }) {
+export function GallerySection({ products: initialProducts }: { products: Product[] }) {
+  const storeProducts = useProductsStore((s) => s.products);
+  const isSynced = useProductsStore((s) => s.isSynced);
+  const syncFromSheet = useProductsStore((s) => s.syncFromSheet);
+  const products = isSynced ? storeProducts : initialProducts;
+
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [sortBy, setSortBy] = useState<SortOption>("default");
 
-  // Đọc category từ URL lần đầu tiên tải trang
+  // Đọc category từ URL & đồng bộ bảng giá mới nhất từ Google Sheets
   useEffect(() => {
+    syncFromSheet();
     if (typeof window !== "undefined") {
       const urlParams = new URLSearchParams(window.location.search);
       const cat = urlParams.get("category");
@@ -31,7 +38,7 @@ export function GallerySection({ products }: { products: Product[] }) {
         setActiveCategory(cat);
       }
     }
-  }, []);
+  }, [syncFromSheet]);
 
   const handleCategoryChange = (cat: string) => {
     setActiveCategory(cat);
